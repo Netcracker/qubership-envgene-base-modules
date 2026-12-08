@@ -1,12 +1,29 @@
-### Stage 1 - Build
-FROM alpine:3.23 AS build
+### Stage 1 - Build SOPS
+FROM --platform=$BUILDPLATFORM golang:1.26.6-alpine3.23 AS sops-build
 
-RUN apk add --no-cache \
-    'curl=8.23.0-r0'
+ARG SOPS_VERSION=v3.13.3
+ARG TARGETOS
+ARG TARGETARCH
 
-RUN curl -sSL -o /usr/local/bin/sops \
-    https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.amd64 \
-    && chmod +x /usr/local/bin/sops
+WORKDIR /src
+
+# Clone SOPS and upgrade vulnerable dependencies
+RUN apk add --no-cache git && \
+    git clone --depth 1 --branch ${SOPS_VERSION} \
+    https://github.com/getsops/sops.git . && \
+    go get golang.org/x/crypto@v0.56.0 \
+    google.golang.org/grpc@v1.83.2
+
+# Build the actual SOPS CLI for the target architecture
+RUN CGO_ENABLED=0 \
+    GOOS=${TARGETOS} \
+    GOARCH=${TARGETARCH} \
+    go build \
+    -trimpath \
+    -ldflags="-s -w" \
+    -o /usr/local/bin/sops \
+    ./cmd/sops && \
+    chmod 755 /usr/local/bin/sops
 
 ### Stage 2 - Runtime
 FROM alpine:3.23 AS runtime
@@ -18,15 +35,16 @@ RUN apk add --no-cache \
     'ca-certificates=20261020-r0' \
     'tar=1.35-r4' \
     'git=2.52.1-r0' \
-    'libffi=3.5.2-r0' \
-    'openssl=3.5.9-r0' \
+    'libffi=3.8.2-r0' \
+    'openssl=3.5.10-r0' \
     'zip=3.0-r13'
 
 RUN addgroup ci && adduser -D -h /module/ -s /bin/bash -G ci ci
 
-COPY --from=build /usr/local/bin/sops /usr/local/bin/sops
+COPY --from=sops-build /usr/local/bin/sops /usr/local/bin/sops
 
-RUN mkdir -p /__w/_temp/_runner_file_commands /github/workspace /github/home /builds /cache && \
+RUN chmod 755 /usr/local/bin/sops && \
+    mkdir -p /__w/_temp/_runner_file_commands /github/workspace /github/home /builds /cache && \
     chmod 777 /__w/_temp/_runner_file_commands /github/workspace /github/home /builds /cache
 
 ENV PYTHONUNBUFFERED=1 \
