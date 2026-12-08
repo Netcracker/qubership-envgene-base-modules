@@ -1,5 +1,5 @@
 ### Stage 1 - Build SOPS
-FROM --platform=$BUILDPLATFORM golang:1.26.6-alpine3.23 AS sops-build
+FROM --platform=$BUILDPLATFORM golang:1.26.6-alpine3.23@sha256:e57c41c1d5864341031181b0db34b9a537bb5773eb6428e4e5bdaea0f9135406 AS sops-build
 
 ARG SOPS_VERSION=v3.13.3
 ARG TARGETOS
@@ -26,7 +26,7 @@ RUN CGO_ENABLED=0 \
     chmod 755 /usr/local/bin/sops
 
 ### Stage 2 - Runtime
-FROM alpine:3.23 AS runtime
+FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 AS runtime
 
 RUN apk add --no-cache \
     'python3=3.12.16-r0' \
