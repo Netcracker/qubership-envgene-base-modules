@@ -1,5 +1,5 @@
 ### Stage 1 - Build SOPS
-FROM --platform=$BUILDPLATFORM golang:1.26.6-alpine3.23 AS sops-build
+FROM --platform=$BUILDPLATFORM golang:1.26.12-alpine3.24 AS sops-build
 
 ARG SOPS_VERSION=v3.13.3
 ARG TARGETOS
@@ -11,8 +11,10 @@ WORKDIR /src
 RUN apk add --no-cache git && \
     git clone --depth 1 --branch ${SOPS_VERSION} \
     https://github.com/getsops/sops.git . && \
-    go get golang.org/x/crypto@v0.56.0 \
-    google.golang.org/grpc@v1.83.2
+    go get golang.org/x/crypto@v0.60.0 \
+    golang.org/x/net@v0.64.0 \
+    google.golang.org/grpc@v1.83.2 \
+    github.com/go-jose/go-jose/v4@v4.1.6
 
 # Build the actual SOPS CLI for the target architecture
 RUN CGO_ENABLED=0 \
@@ -35,7 +37,7 @@ RUN apk add --no-cache \
     'ca-certificates=20261020-r0' \
     'tar=1.35-r4' \
     'git=2.52.1-r0' \
-    'libffi=3.8.2-r0' \
+    'libffi=3.8.3-r0' \
     'openssl=3.5.10-r0' \
     'zip=3.0-r13'
 
